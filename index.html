@@ -161,5 +161,26 @@
         });
       })();
     </script>
+  <!-- 隐藏“圣诞布置”按钮的自定义脚本 -->
+    <script>
+      (function() {
+        function hideBtn() {
+          // 查找所有包含文字的节点
+          var els = document.querySelectorAll('div, span, button');
+          for (var i = 0; i < els.length; i++) {
+            if (els[i].textContent.trim() === '圣诞布置' && els[i].children.length === 0) {
+              // 向上寻找最外层的按钮容器（通常是父级或父级的父级）
+              var btn = els[i].parentElement.parentElement;
+              if (btn && btn.style.display !== 'none') {
+                btn.style.display = 'none';
+              }
+            }
+          }
+        }
+        
+        // 网页加载完成和动态渲染时，持续检查并隐藏
+        setInterval(hideBtn, 500);
+      })();
+    </script>
   </body>
 </html>
