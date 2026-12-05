@@ -24,8 +24,9 @@
   </head>
   <body>
     <div id="root"></div>
+    
     <script>
-      // 摄像头兜底：主摄像头失败时自动尝试其它摄像头，并把真实错误显示在页面顶部
+      // 摄像头兜底
       (function () {
         var box = document.createElement('div');
         box.style.cssText =
@@ -46,64 +47,23 @@
         }
 
         var TIPS = {
-          NotAllowedError: '摄像头权限被拒绝。点地址栏左侧的摄像头图标 →「允许」，然后刷新页面（Chrome 设置 → 隐私和安全性 → 网站设置 → 摄像头，也能改 127.0.0.1 的授权）。',
+          NotAllowedError: '摄像头权限被拒绝。点地址栏左侧的摄像头图标 →「允许」，然后刷新页面。',
           PermissionDeniedError: '摄像头权限被拒绝，请在地址栏左侧的摄像头图标处改为「允许」，然后刷新。',
           NotFoundError: '没有检测到可用的摄像头设备。',
-          DevicesNotFoundError: '没有检测到可用的摄像头设备。',
-          NotReadableError: '摄像头被别的程序或网页占用了（比如另一个手势页面还开着）。关掉它们再点重试。',
-          TrackStartError: '摄像头启动失败，可能被其它程序占用，关掉其它用摄像头的软件再试。',
-          OverconstrainedError: '摄像头不支持请求的参数，已尝试自动换一个摄像头。',
-          SecurityError: '安全限制：必须通过 http://127.0.0.1 或 https 打开，不能直接双击 html。',
-          AbortError: '摄像头启动被中断，请重试。'
+          NotReadableError: '摄像头被别的程序或网页占用了，关掉它们再点重试。',
+          SecurityError: '安全限制：必须通过 https 打开。'
         };
 
         var raw = md.getUserMedia.bind(md);
 
-        async function tryOthers() {
-          var list = [];
-          try {
-            var devs = await md.enumerateDevices();
-            list = devs.filter(function (d) { return d.kind === 'videoinput' && d.deviceId; });
-          } catch (e) {}
-          for (var i = 0; i < list.length; i++) {
-            try {
-              var s = await raw({
-                video: { deviceId: { exact: list[i].deviceId }, width: { ideal: 640 }, height: { ideal: 480 } },
-                audio: false
-              });
-              window.__camFixed = list[i].label || ('摄像头 ' + (i + 1));
-              return s;
-            } catch (e2) {
-              window.__camLastTry = e2 && e2.name;
-            }
-          }
-          return null;
-        }
-
         async function patchedGetUserMedia(constraints) {
           try {
             var s = await raw(constraints);
-            if (window.__camFixed) {
-              tell('主摄像头不可用，已自动切换到「' + window.__camFixed + '」');
-              setTimeout(hide, 2500);
-            } else {
-              hide();
-            }
+            hide();
             window.__camOk = true;
             return s;
           } catch (err) {
-            window.__camError = { name: err && err.name, message: err && err.message };
-            if (err && (err.name === 'NotReadableError' || err.name === 'AbortError' ||
-                        err.name === 'OverconstrainedError' || err.name === 'TrackStartError')) {
-              var alt = await tryOthers();
-              if (alt) {
-                tell('主摄像头不可用，已自动切换到「' + (window.__camFixed || '另一个摄像头') + '」');
-                setTimeout(hide, 2500);
-                return alt;
-              }
-            }
-            var tip = TIPS[err && err.name] || ('摄像头启动失败：' + (err && err.name) + ' ' + (err && err.message));
-            if (window.__camLastTry) tip += '（自动切换也失败：' + window.__camLastTry + '）';
+            var tip = TIPS[err && err.name] || ('摄像头启动失败：' + (err && err.name));
             tell(tip);
             throw err;
           }
@@ -115,14 +75,12 @@
             configurable: true,
             writable: true
           });
-          window.__camPatch = 'ok';
-        } catch (e) {
-          window.__camPatch = String(e);
-        }
+        } catch (e) {}
       })();
     </script>
+
     <script>
-      // 预览模式：?preview=1 自动进入场景，方便截图核对
+      // 预览模式
       (function () {
         if (!/[?&]preview=1/.test(location.search)) return;
         var done = false, n = 0;
@@ -135,65 +93,44 @@
         }, 250);
       })();
     </script>
+
     <script src="./standalone-export.js" defer></script>
-    <script>
-      // 调试：?debug=1 时把运行时错误显示在左下角，方便排查（正常使用不受影响）
-      (function () {
-        if (!/[?&]debug=1/.test(location.search)) return;
-        var box = document.createElement('pre');
-        box.style.cssText =
-          'position:fixed;left:8px;bottom:8px;z-index:99999;max-width:90vw;max-height:42vh;overflow:auto;' +
-          'background:rgba(120,20,20,.92);color:#fff;font:12px/1.5 ui-monospace,monospace;padding:8px;' +
-          'border-radius:8px;white-space:pre-wrap;display:none';
-        function mount() { if (document.body && !box.parentNode) document.body.appendChild(box); }
-        setTimeout(mount, 0);
-        function show(t) {
-          mount();
-          box.textContent = (box.textContent ? box.textContent + '\n' : '') + t;
-          box.style.display = 'block';
-        }
-        window.addEventListener('error', function (e) {
-          show('ERR ' + e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno + ':' + e.colno);
-        });
-        window.addEventListener('unhandledrejection', function (e) {
-          var r = e.reason;
-          show('REJ ' + ((r && (r.stack || r.message)) || r));
-        });
-      })();
-    </script>
-      <!-- 隐藏“圣诞布置”按钮的自定义脚本（精准防误伤版） -->
-        <!-- 隐藏“圣诞布置”按钮的安全版脚本 -->
-        <!-- 终极安全隐藏版：只改透明度和点击，绝不碰页面结构 -->
+
+    <!-- ========================================== -->
+    <!-- 终极隐藏“圣诞布置”按钮（绝对不影响 3D 引擎） -->
+    <!-- ========================================== -->
     <script>
       (function() {
-        function hideBtn() {
-          // 只找文字元素，不查全盘，绝不卡顿
+        function removeChristmasDecorBtn() {
+          // 查找所有的 span 元素
           var spans = document.querySelectorAll('span');
           for (var i = 0; i < spans.length; i++) {
+            // 如果文字刚好是“圣诞布置”
             if (spans[i].textContent.trim() === '圣诞布置') {
-              // 找到离它最近的那个按钮外框
-              var btn = spans[i].closest('div[role="button"], button, div');
-              if (btn) {
-                // 让它彻底透明，并且无法点击。但它的物理大小依然在！
-                btn.style.setProperty('opacity', '0', 'important');
-                btn.style.setProperty('pointer-events', 'none', 'important');
-                return true; // 找到就收工
+              // 获取它的父节点（也就是那个按钮框本身）
+              var btn = spans[i].parentElement;
+              
+              // 安全检查：确保这个父节点不是 body 或 html，且里面没有包着另外两个按钮
+              if (btn && btn.tagName !== 'BODY' && btn.tagName !== 'HTML') {
+                if (!btn.textContent.includes('回忆相册') && !btn.textContent.includes('手势控制')) {
+                  // 使用 remove 直接把这个按钮从 DOM 树里拔掉，干净利落，不留任何占位，不会黑屏
+                  btn.remove();
+                  return true;
+                }
               }
             }
           }
           return false;
         }
 
-        // 先尝试找一次
-        if (!hideBtn()) {
-          // 如果页面还没加载完，就用“监听器”盯着，一旦出现立刻隐藏，然后停止监听
-          var observer = new MutationObserver(function() {
-            if (hideBtn()) {
-              observer.disconnect(); // 完美退场，不占用任何资源
-            }
-          });
-          observer.observe(document.body, { childList: true, subtree: true });
-        }
+        // 页面刚加载时，开启监听器，只要按钮一出现就删掉
+        var observer = new MutationObserver(function() {
+          removeChristmasDecorBtn();
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+        
+        // 额外加一个延迟清理，防止遗漏
+        setTimeout(removeChristmasDecorBtn, 1000);
       })();
     </script>
   </body>
