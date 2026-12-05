@@ -161,25 +161,33 @@
         });
       })();
     </script>
-  <!-- 隐藏“圣诞布置”按钮的自定义脚本 -->
+      <!-- 隐藏“圣诞布置”按钮的自定义脚本 -->
     <script>
       (function() {
         function hideBtn() {
-          // 查找所有包含文字的节点
-          var els = document.querySelectorAll('div, span, button');
-          for (var i = 0; i < els.length; i++) {
-            if (els[i].textContent.trim() === '圣诞布置' && els[i].children.length === 0) {
-              // 向上寻找最外层的按钮容器（通常是父级或父级的父级）
-              var btn = els[i].parentElement.parentElement;
-              if (btn && btn.style.display !== 'none') {
-                btn.style.display = 'none';
+          // 获取页面上所有的元素
+          var all = document.querySelectorAll('*');
+          for (var i = 0; i < all.length; i++) {
+            var el = all[i];
+            // 只要这个元素包含“圣诞布置”这几个字，且不是脚本
+            if (el.textContent && el.textContent.trim() === '圣诞布置' && el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE') {
+              // 从它开始，向上找 3 层，直接把整个按钮外框隐藏掉
+              var target = el;
+              for (var j = 0; j < 3; j++) {
+                if (target.parentElement && target.parentElement.tagName !== 'BODY') {
+                  target = target.parentElement;
+                }
               }
+              // 使用 !important 强制隐藏，无视 React 的重渲染
+              target.style.setProperty('display', 'none', 'important');
+              break; // 找到并隐藏后直接退出
             }
           }
         }
         
-        // 网页加载完成和动态渲染时，持续检查并隐藏
-        setInterval(hideBtn, 500);
+        // 网页加载完延迟执行，并且每 200 毫秒扫一次（防止动态渲染重置）
+        setTimeout(hideBtn, 500);
+        setInterval(hideBtn, 200);
       })();
     </script>
   </body>
