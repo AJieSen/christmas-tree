@@ -163,30 +163,37 @@
     </script>
       <!-- 隐藏“圣诞布置”按钮的自定义脚本（精准防误伤版） -->
         <!-- 隐藏“圣诞布置”按钮的安全版脚本 -->
+        <!-- 终极安全隐藏版：只改透明度和点击，绝不碰页面结构 -->
     <script>
       (function() {
         function hideBtn() {
-          // 查找所有的按钮/文字节点
-          var els = document.querySelectorAll('div, span, button');
-          for (var i = 0; i < els.length; i++) {
-            var el = els[i];
-            // 只抓取内部纯文字刚好是“圣诞布置”的节点
-            if (el.textContent && el.textContent.trim() === '圣诞布置') {
-              // 往上找两层，通常是外层那个带背景的黑框
-              var target = el.parentElement && el.parentElement.parentElement ? el.parentElement.parentElement : el;
-              
-              // 核心修改：不用 display: none，保留占位，防止3D引擎崩溃
-              if (target.style.visibility !== 'hidden') {
-                target.style.setProperty('visibility', 'hidden', 'important');
-                target.style.setProperty('pointer-events', 'none', 'important'); // 防止被误触
+          // 只找文字元素，不查全盘，绝不卡顿
+          var spans = document.querySelectorAll('span');
+          for (var i = 0; i < spans.length; i++) {
+            if (spans[i].textContent.trim() === '圣诞布置') {
+              // 找到离它最近的那个按钮外框
+              var btn = spans[i].closest('div[role="button"], button, div');
+              if (btn) {
+                // 让它彻底透明，并且无法点击。但它的物理大小依然在！
+                btn.style.setProperty('opacity', '0', 'important');
+                btn.style.setProperty('pointer-events', 'none', 'important');
+                return true; // 找到就收工
               }
             }
           }
+          return false;
         }
-        
-        // 页面加载完后执行，并且每秒钟扫描一次（防止 React 重新渲染把它刷出来）
-        setTimeout(hideBtn, 500);
-        setInterval(hideBtn, 1000);
+
+        // 先尝试找一次
+        if (!hideBtn()) {
+          // 如果页面还没加载完，就用“监听器”盯着，一旦出现立刻隐藏，然后停止监听
+          var observer = new MutationObserver(function() {
+            if (hideBtn()) {
+              observer.disconnect(); // 完美退场，不占用任何资源
+            }
+          });
+          observer.observe(document.body, { childList: true, subtree: true });
+        }
       })();
     </script>
   </body>
