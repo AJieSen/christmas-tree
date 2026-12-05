@@ -162,36 +162,31 @@
       })();
     </script>
       <!-- 隐藏“圣诞布置”按钮的自定义脚本（精准防误伤版） -->
+        <!-- 隐藏“圣诞布置”按钮的安全版脚本 -->
     <script>
       (function() {
         function hideBtn() {
-          var all = document.querySelectorAll('*');
-          for (var i = 0; i < all.length; i++) {
-            var el = all[i];
-            // 找到刚好是“圣诞布置”这几个字的节点
-            if (el.textContent && el.textContent.trim() === '圣诞布置' && el.children.length === 0) {
-              var target = el;
-              // 向上找父节点，但最多找 2 层
-              for (var j = 0; j < 2; j++) {
-                if (target.parentElement) {
-                  var parent = target.parentElement;
-                  // 关键判断：如果这个父节点里面包含了另外两个按钮的文字，说明找过头了，立刻停止！
-                  if (!parent.textContent.includes('回忆相册') && !parent.textContent.includes('手势控制')) {
-                    target = parent;
-                  } else {
-                    break; 
-                  }
-                }
+          // 查找所有的按钮/文字节点
+          var els = document.querySelectorAll('div, span, button');
+          for (var i = 0; i < els.length; i++) {
+            var el = els[i];
+            // 只抓取内部纯文字刚好是“圣诞布置”的节点
+            if (el.textContent && el.textContent.trim() === '圣诞布置') {
+              // 往上找两层，通常是外层那个带背景的黑框
+              var target = el.parentElement && el.parentElement.parentElement ? el.parentElement.parentElement : el;
+              
+              // 核心修改：不用 display: none，保留占位，防止3D引擎崩溃
+              if (target.style.visibility !== 'hidden') {
+                target.style.setProperty('visibility', 'hidden', 'important');
+                target.style.setProperty('pointer-events', 'none', 'important'); // 防止被误触
               }
-              // 隐藏找到的精准按钮容器
-              target.style.setProperty('display', 'none', 'important');
-              break; 
             }
           }
         }
         
+        // 页面加载完后执行，并且每秒钟扫描一次（防止 React 重新渲染把它刷出来）
         setTimeout(hideBtn, 500);
-        setInterval(hideBtn, 500);
+        setInterval(hideBtn, 1000);
       })();
     </script>
   </body>
