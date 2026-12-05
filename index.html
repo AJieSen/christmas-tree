@@ -161,33 +161,37 @@
         });
       })();
     </script>
-      <!-- 隐藏“圣诞布置”按钮的自定义脚本 -->
+      <!-- 隐藏“圣诞布置”按钮的自定义脚本（精准防误伤版） -->
     <script>
       (function() {
         function hideBtn() {
-          // 获取页面上所有的元素
           var all = document.querySelectorAll('*');
           for (var i = 0; i < all.length; i++) {
             var el = all[i];
-            // 只要这个元素包含“圣诞布置”这几个字，且不是脚本
-            if (el.textContent && el.textContent.trim() === '圣诞布置' && el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE') {
-              // 从它开始，向上找 3 层，直接把整个按钮外框隐藏掉
+            // 找到刚好是“圣诞布置”这几个字的节点
+            if (el.textContent && el.textContent.trim() === '圣诞布置' && el.children.length === 0) {
               var target = el;
-              for (var j = 0; j < 3; j++) {
-                if (target.parentElement && target.parentElement.tagName !== 'BODY') {
-                  target = target.parentElement;
+              // 向上找父节点，但最多找 2 层
+              for (var j = 0; j < 2; j++) {
+                if (target.parentElement) {
+                  var parent = target.parentElement;
+                  // 关键判断：如果这个父节点里面包含了另外两个按钮的文字，说明找过头了，立刻停止！
+                  if (!parent.textContent.includes('回忆相册') && !parent.textContent.includes('手势控制')) {
+                    target = parent;
+                  } else {
+                    break; 
+                  }
                 }
               }
-              // 使用 !important 强制隐藏，无视 React 的重渲染
+              // 隐藏找到的精准按钮容器
               target.style.setProperty('display', 'none', 'important');
-              break; // 找到并隐藏后直接退出
+              break; 
             }
           }
         }
         
-        // 网页加载完延迟执行，并且每 200 毫秒扫一次（防止动态渲染重置）
         setTimeout(hideBtn, 500);
-        setInterval(hideBtn, 200);
+        setInterval(hideBtn, 500);
       })();
     </script>
   </body>
